@@ -7,6 +7,7 @@ stays in KNOWA V3; its native skill is procedural-only by default.
 from __future__ import annotations
 import json, math, os, pathlib, re, subprocess
 from typing import Any
+from animate_scene_craft import science_domain, visual_source
 
 UPSTREAM_REPO="https://github.com/cth9191/animate"
 UPSTREAM_COMMIT="7e5eb56feb2dd573f890e1b7b34748af43d58263"
@@ -108,6 +109,9 @@ def generate_animate_manifest(req:dict)->dict:
   "engine":"animate","engineVersion":"p0-adapter.1","sourceRepo":UPSTREAM_REPO,"sourceCommit":UPSTREAM_COMMIT,
   "topic":topic,"durationSec":duration,"fps":12,"channel":channel,
   "animateStyle":style,"storyGrammar":choose_story_grammar(topic),
+  "scienceDomain":science_domain(topic,scene_rows),
+  "transitionMode":"morph-chain" if choose_story_grammar(topic)=="F2" else "beat-cut",
+  "narrativeMode":"history" if choose_story_grammar(topic)=="F2" else "process" if choose_story_grammar(topic)=="F1" else "mission" if choose_story_grammar(topic)=="F4" else "journey",
   "format":CHANNELS[channel],"formats":FORMATS,"palette":PALETTES[style],
   "scenes":scene_rows,"sources":sources,
   "productionReady":False,  # requires story/look/storyboard checks and QA
@@ -119,7 +123,7 @@ def _script_json(data:dict)->str:
 def _head(man:dict)->str:
  # Upstream build forbids all URLs and data URIs inside the self-contained stage.
  # Provenance and web research remain in brief.md and knowa-manifest.json.
- allowed=('topic','durationSec','fps','format','formats','palette','scenes','animateStyle')
+ allowed=('topic','durationSec','fps','format','formats','palette','scenes','animateStyle','scienceDomain','transitionMode','storyGrammar','narrativeMode')
  data=_script_json({key:man[key] for key in allowed})
  return """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -143,9 +147,10 @@ const CX = (W-SAFE.right)/2;
 const ERA_LIST = KNOWA.scenes.map((s,i)=>[s.t0,s.t1,()=>drawKnowaScene(i)]);
 const TIMELINE = {
  width:W,height:H,fps:FPS,bpm:BPM,duration:DURATION,frames:NFRAMES,loop:LOOP_T,safe:SAFE,
- format:"beat-cut",aspect:FORMAT,
+ format:KNOWA.transitionMode,aspect:FORMAT,
  shots:KNOWA.scenes.map((s,i)=>({id:i+1,key:s.id,era:i,t0:s.t0,t1:s.t1,title:s.title})),
- cuts:KNOWA.scenes.slice(1).map(s=>s.t0),morphs:[],cues:{},
+ cuts:KNOWA.transitionMode==="morph-chain"?[]:KNOWA.scenes.slice(1).map(s=>s.t0),
+ morphs:KNOWA.transitionMode==="morph-chain"?KNOWA.scenes.slice(1).map(s=>s.t0):[],cues:{},
  acts:KNOWA.scenes.map((s,i)=>({name:s.title,role:i===KNOWA.scenes.length-1?"gift":"journey",t0:s.t0,t1:s.t1})),
  board:KNOWA.scenes.map(s=>({t:s.t0+(s.t1-s.t0)*.5,title:s.title,sound:"original procedural score",next:s.subtitle})),
  narration:[],
@@ -154,63 +159,40 @@ window.TIMELINE=TIMELINE;
 """
 
 def _scenes()->str:
- return r"""
-// Scene grammar from upstream Animate; each frame uses its native STYLE hooks.
-// Art is original to KNOWA and independently redrawn deterministically for time TT.
-const KNO_COL=KNOWA.palette;
-const KNO_ITEMS=["食物","营养","能量"];
-function knoParagraph(str,x,y,size,maxW,color,weight=700){
- ctx.save();ctx.fillStyle=color;ctx.font=String(weight)+" "+Math.round(size)+"px "+HAND;
- ctx.textAlign="left";ctx.textBaseline="middle";
- let line="",rows=[];
- for(const ch of String(str)){if(line&&ctx.measureText(line+ch).width>maxW){rows.push(line);line=ch}else line+=ch}
- if(line)rows.push(line);
- rows.slice(0,2).forEach((row,i)=>ctx.fillText(row,x,y+i*size*1.43));
- ctx.restore();
-}
-function drawKnowaScene(i){
- const sc=KNOWA.scenes[i],p=Math.max(0,Math.min(1,(TT-sc.t0)/(sc.t1-sc.t0))),u=Math.min(W/540,H/720);
- STYLE.backdrop(KNO_COL[0]);
- const cx=W*.49,baseY=H*.43;
- // Native textured shape hooks: same script looks different in all seven styles.
- for(let k=0;k<3;k++){
-  const x=W*(.19+k*.305),y=baseY+Math.sin(TT*1.65+k*.8)*9*u;
-  const rad=(45+9*Math.sin(TT*1.5+k))*u;
-  STYLE.blob(ellipsePts(x,y,rad,rad,0,64),k===1?KNO_COL[2]:KNO_COL[1],"knowa-"+i+"-"+k,1);
-  knoParagraph(KNO_ITEMS[k],x-32*u,y+67*u,17*u,100*u,KNO_COL[1]);
-  if(k<2){
-   ctx.save();ctx.lineWidth=4*u;ctx.strokeStyle=KNO_COL[2];ctx.beginPath();
-   ctx.moveTo(x+rad+7*u,baseY);ctx.lineTo(x+W*.15*Math.max(.1,p),baseY);
-   ctx.stroke();ctx.restore();
-  }
- }
- // A recurring character makes the storyboard coherent, rather than text cards.
- STYLE.hero(W*.53,H*.63,74*u,{key:"knowa-hero",mood:i===0?"focus":i===KNOWA.scenes.length-1?"happy":"wow"});
- ctx.save();
- ctx.fillStyle=KNO_COL[1];ctx.fillRect(W*.07,H*.09,W*.86,1*u);
- ctx.restore();
- knoParagraph(KNOWA.topic,W*.075,H*.13,22*u,W*.78,KNO_COL[1],700);
- knoParagraph(sc.title,W*.075,H*.78,28*u,W*.82,KNO_COL[2],750);
- knoParagraph(sc.subtitle,W*.075,H*.85,17*u,W*.81,KNO_COL[1],500);
- if(typeof STYLE.post==="function")STYLE.post();
-}
-"""
+ return visual_source()
 
 def _bridges()->str:
  return """
+// Real upstream Animate morph.js (shrink -> shape morph -> new world grow).
 const ERA_BG = KNOWA.scenes.map(()=>KNO_COL[0]);
 function pieceCam(era,t){return null}
-const BRIDGES = [];
+const BRIDGES=KNOWA.transitionMode==="morph-chain"?
+ KNOWA.scenes.slice(1).map((scene,i)=>({
+  tc:scene.t0,d:0.28,m:0.09,
+  A:()=>({P:ellipsePts(W*.50,H*.43,(67-i*8)*ku,(62-i*5)*ku,0,64),c:KNO_COL[2]}),
+  B:()=>({P:ellipsePts(W*.50,H*.43,(90+i*6)*ku,(74+i*4)*ku,0,64),c:KNO_COL[1]})
+ })):[];
 """
 
 def _score()->str:
  return """
-  // Native Animate synthesis: no external music licensing.
+  // Native Animate OfflineAudioContext synth, not a static sine test tone.
   const T=TIMELINE;
+  const reveal=Math.max(1.0,KNOWA.scenes[KNOWA.scenes.length-1].t0);
   to='m';
-  pad(0,DURATION+.1,['D3','A3','Fs4'],0.024,{type:'triangle',cut:1000,att:0.08,rel:0.25});
+  pad(0,Math.max(0.6,reveal-.38),['D3','A3','Fs4'],0.026,
+      {type:'triangle',cut:930,att:0.12,rel:0.18});
+  // A deliberate moment of near-silence preceding the answer
+  // (the sustain above ends before the final reveal).
+  chime(reveal,[nz('D5'),nz('Fs5'),nz('A5')],0.12);
+  sub(reveal,0.42);
+  pad(reveal+.12,DURATION+.08,['D3','A3','D4','Fs4'],0.033,
+      {type:'triangle',cut:1380,att:0.12,rel:0.25});
   to='s';
-  for(const sc of KNOWA.scenes.slice(1))pluck(sc.t0,nz('D5'),0.09,0,0.35,2000,0.1);
+  for(const sc of KNOWA.scenes.slice(1)){
+    if(sc.t0!==reveal)noiseHit(sc.t0,0.09,'bandpass',1700,1.5,0.06,0);
+    pluck(sc.t0,nz('A4'),0.14,0,0.28,2500,0.17);
+  }
 """
 
 def create_piece(req:dict,directory:pathlib.Path,skill_root:pathlib.Path|None=None)->dict:
@@ -222,7 +204,7 @@ def create_piece(req:dict,directory:pathlib.Path,skill_root:pathlib.Path|None=No
   "name":"knowa-animate-"+man["animateStyle"],"title":man["topic"],
   "format":{"width":FORMATS[man["format"]][0],"height":FORMATS[man["format"]][1],
    "fps":man["fps"],"bpm":120,"duration":man["durationSec"],"frames":man["fps"]*man["durationSec"]},
-  "style":man["animateStyle"],"formats":list(FORMATS),"storyFormat":"KNOWA "+man["storyGrammar"],
+  "style":man["animateStyle"],"formats":list(FORMATS),"storyFormat":man["transitionMode"],
   "review":{"safe":{"top":110,"bottom":190,"right":65},"refs":{}},
  },ensure_ascii=False,indent=2),encoding="utf-8")
  for path,body in {"src/head.html":_head(man),"src/scenes.js":_scenes(),
@@ -230,7 +212,7 @@ def create_piece(req:dict,directory:pathlib.Path,skill_root:pathlib.Path|None=No
   (folder/path).write_text(body,encoding="utf-8")
  refnotes="\n".join("- "+s["title"]+": "+s["url"] for s in man["sources"]) or "No sources submitted; science fact-check required."
  brief="# KNOWA procedural science brief\n\nTopic: "+man["topic"]+"\nStyle: "+man["animateStyle"]+" (original upstream Animate)\n"
- brief+="Story grammar: "+man["storyGrammar"]+"; rendered as beat-cut prototype pending grammar-specific direction.\n\n"
+ brief+="Recommended story grammar: "+man["storyGrammar"]+"; implemented transition: "+man["transitionMode"]+". Domain: "+man["scienceDomain"]+".\n\n"
  brief+="## Scenes\n"+"\n".join("- "+str(s["t0"])+"–"+str(s["t1"])+"s: "+s["title"]+" — "+s["subtitle"] for s in man["scenes"])
  brief+="\n\n## Research sources\n"+refnotes+"\n\n## License\nAnimate MIT (cth9191, 2026).  Upstream commit: "+UPSTREAM_COMMIT
  brief+="\n\nPrototype only until look, story, storyboard, audio and frame QA are approved.\n"
