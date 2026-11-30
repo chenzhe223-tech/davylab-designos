@@ -100,7 +100,7 @@ def render_v3(project,target):
    page.wait_for_function("typeof window.__hyperSeek==='function'")
    for i in range(frames):
     page.evaluate("t => window.__hyperSeek(t)",i/F)
-    data=page.locator("#stage").screenshot(type="png")
+    data=base64.b64decode(page.evaluate("document.querySelector(\'#stage\').toDataURL(\'image/png\').split(\',\')[1]"))
     ff.stdin.write(data)
     if i in {max(1,int(frames*.06)),int(frames*.45),frames-2}:
      digests.append(hashlib.sha256(data).hexdigest()[:14]);png_sizes.append(len(data))
