@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KNOWA Science Director V3 Storyboard",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "storyboardVersion",
+    "projectId",
+    "topic",
+    "durationSec",
+    "channel",
+    "style",
+    "scenes"
+  ],
+  "properties": {
+    "storyboardVersion": {
+      "const": 3
+    },
+    "projectId": {
+      "type": "string",
+      "maxLength": 70
+    },
+    "topic": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 100
+    },
+    "durationSec": {
+      "enum": [
+        5,
+        15,
+        30,
+        45
+      ]
+    },
+    "channel": {
+      "enum": [
+        "wechat",
+        "xiaohongshu",
+        "douyin"
+      ]
+    },
+    "style": {
+      "enum": [
+        "editorial",
+        "documentary",
+        "playful"
+      ]
+    },
+    "mode": {
+      "enum": [
+        "mixed",
+        "narrator",
+        "documentary",
+        "science"
+      ]
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "url",
+          "license"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "license": {
+            "type": "string"
+          },
+          "reviewed": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "scenes": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": [
+          "title",
+          "subtitle",
+          "visualType",
+          "startSec",
+          "durationSec"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 70
+          },
+          "subtitle": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "visualType": {
+            "enum": [
+              "live-action",
+              "character-host",
+              "science-flow",
+              "summary-kinetic"
+            ]
+          },
+          "assetId": {
+            "type": "string"
+          },
+          "startSec": {
+            "type": "number",
+            "minimum": 0
+          },
+          "durationSec": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        }
+      }
+    }
+  }
+}
