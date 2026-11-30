@@ -93,9 +93,9 @@ def render_v3(project,target):
  project=validate_v3(project)
  outdir=pathlib.Path(target);outdir.mkdir(exist_ok=True,parents=True)
  manifest,sources=build_frames(project,outdir/"assets")
-    if any(s["visualType"]=="live-action" for s in project["scenes"]):
-        from lowmem_v3 import direct_render
-        return direct_render(project,outdir,manifest,sources)
+  if any(s["visualType"]=="live-action" for s in project["scenes"]):
+   from lowmem_v3 import direct_render
+   return direct_render(project,outdir,manifest,sources)
  html=STAGE.read_text(encoding="utf-8").replace("__KNOWA_PROJECT_JSON__",json.dumps(project,ensure_ascii=False).replace("<","\\u003c")).replace("__KNOWA_FRAME_MANIFEST__",json.dumps(manifest,ensure_ascii=False))
  pagefile=outdir/"stage_v3.html";pagefile.write_text(html,encoding="utf-8")
  D,W,H,F=project["durationSec"],project["width"],project["height"],project["fps"]
