@@ -38,3 +38,13 @@ test('unsupported mode or duration is rejected before dispatch',()=>{
  assert.throws(()=>planDirectorProject({mode:'animation',shots:[{duration:0}]}));
  assert.throws(()=>chooseEngine({mode:'animation',tags:'x'}));
 });
+
+test('Animate is an explicit opt-in and remains blocked until native verification',()=>{
+ const project={mode:'animation',shots:[{duration:15,tags:['animate-style']}]};
+ const p=planDirectorProject(project);
+ assert.equal(p.shots[0].preferredEngine,'animate');
+ assert.equal(p.shots[0].engineState,'code-only');
+ assert.equal(p.shots[0].canDispatch,false);
+ assert.throws(()=>dispatchShot(p,0),/not runtime verified/);
+ assert.equal(chooseEngine({mode:'animation'}),'anidoodle');
+});
