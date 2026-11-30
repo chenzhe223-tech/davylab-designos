@@ -74,3 +74,16 @@ KNOWA 现有创作工作台
 - Render 免费实例可能休眠、任务内存存储可能在重启后丢失，5秒之外暂不放开。
 
 > **验收定义：** 当前仅完成原生 Animate 多风格构建及首个5秒线上视频生成；不能标记七种风格全部完成高质量成片，也不能称该工具已生成自然中文人物讲解。
+
+
+## 2026-11-30 第二轮自主视频生产增量
+
+- 新增 `animate_scene_craft.py`：按 topic + storyboard 选取 nutrition/math/computing/mechanics/nature/physics/history/process 原创学科动画画面，不再把所有镜头画成3个概念圆球。不是物理仿真引擎，数学图形仅为通用教学示意，不得当作用户输入函数的计算结果。
+- `animate_bridge.py` 原生使用 Animate upstream `kit/morph.js` 构造 F2 科学史/发展题材的 morph-chain，其他题材保持 beat-cut；智能故事类型 F1/F4/F5 仍只有语法推荐，尚未实现它们各自完整镜头规则。
+- 导演音轨切换为官方 Animate `renderAudioWav()` 自带程序化混音，含节奏、转场音效和高潮节点，不产生付费服务调用。自然中文人声、口型仍未完成。
+- `animate_renderer.py` 生成场景 contact sheet WebP，`app.py` 新增 `/jobs/{id}/storyboard`，原 Worker 代理允许 `/api/motion/jobs/{id}/storyboard`，创作界面在任务完成后显示该预览入口。
+- Docker 自检：`smoke_test_animate_storycraft.py` 实际输出5秒像素风 F2 转场 H264/AAC 视频并生成数学风格项目；同时保留 V2、V3、低内存 V3 和 Animate 纸片风出片回归。
+- 正式 Cloudflare 首次升级实测任务 `TOSMWPGMxYy8FRMSsNwzqNoNYlX-puFL`：completed，5秒，540×720，1,031,812 bytes，AAC/H264，原生 Animate 配乐，3镜头分镜图49,216 bytes；HTTP `/storyboard` 返回 image/webp，`/file` 返回 video/mp4。
+- 资源约束：Render Free 暂仅开放 Animate 的5秒 MP4，15/30/45秒提供分镜规划；不要向用户保证免费实例能稳定导出完整45秒。线上状态及每段画面质量必须按实际验收单独判断。
+
+**后续必须完成：** 导入真正全文科学论据到每镜头；F1/F4/F5 语法动作、逐镜头独特镜头构图；中文旁白（合法免费引擎）、嘴型、字幕；24fps/1080p 多平台原生构图；原生 review.mjs 检查；实拍 V3 与 Animate 同片融合；稳定持久任务存储、错误恢复和工作台内免切页预览。
