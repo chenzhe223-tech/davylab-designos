@@ -17,7 +17,7 @@ export async function onRequestPost({request,env}){
  const size=Number(request.headers.get('Content-Length')||0);
  if(size>8192)return json({error:'请求过大'},413);
  let input;
- try{const raw=await request.text();if(raw.length>8192)return json({error:'请求过大'},413);input=JSON.parse(raw)}catch{return json({error:'请求数据无效'},400)}
+ try{const raw=await request.text();if(new TextEncoder().encode(raw).byteLength>8192)return json({error:'请求过大'},413);input=JSON.parse(raw)}catch{return json({error:'请求数据无效'},400)}
  const prompt=typeof input?.prompt==='string'?input.prompt.trim():'';
  const duration=Number(input?.duration??30);
  const aspectRatio=input?.aspectRatio??'9:16';
@@ -31,6 +31,7 @@ export async function onRequestPost({request,env}){
   const data=await upstream.json();
   const storyboard=parseDeepseekStoryboard(data);
   if(storyboard.durationSeconds<15||storyboard.durationSeconds>120)return json({error:'分镜总时长须为 15–120 秒，请调整镜头时长后重试'},422);
+  if(storyboard.durationSeconds!==duration)return json({error:'模型分镜总时长与请求不一致，请重新生成',code:'DURATION_MISMATCH'},422);
   return json({source:'deepseek',storyboard});
  }catch(err){return json({error:err?.name==='AbortError'?'分镜生成超时':'模型响应解析失败',code:'GENERATION_FAILED'},502)}
  finally{clearTimeout(timeout)}
