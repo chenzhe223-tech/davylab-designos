@@ -70,3 +70,21 @@ Local FFmpeg proof rendered two **real playable videos**, not static concept scr
 - Source fix `f3e67e0448e01827557ecddc82255f841d184555`: initial render-job and confidential props writes are now guarded by try/finally. Failed renders remove unverified MP4/receipt and best-effort persist a failed status; props cleanup runs even on setup failures.
 - GitHub source readback passed. No full build, runtime renderer test, true Remotion MP4, desktop/iPad/mobile browser E2E or production deployment executed in this increment due npm/GitHub DNS unavailability and unconfirmed license authorization.
 - Delivery gates unchanged: incremental Code Completed; Build Passed **NO**; Remotion Runtime Verified **NO**; P0 Functional Tested **NO**; Production Deployed **NO**.
+
+
+## 2026-11-30 · VIBE-ANIMATE-01 (P0 native-engine adapter)
+
+- Upstream README and actual build/export/review tools inspected through GitHub: cth9191/animate (MIT per README). The native Skill assembles Canvas code, renders with Playwright/Chromium and muxes through FFmpeg. No Claude/ElevenLabs API call or new paid resource used.
+- `vibe-renderer/scripts/animate-adapter.mjs` invokes the upstream build and export on a fresh staged copy of a **trusted operator-authored piece**; excludes stale outputs, rejects nonregular inputs, checks duration/resolution/H.264/black frames via existing QA, hashes actual MP4, creates a new output directory and receipt, and removes partial outputs on failure. No untrusted generated code may execute through a public API. Artistic review remains explicitly pending.
+- `vibe-renderer/tests/animate-adapter.test.mjs`: local Node 22 executable integration test **1/1 passed**, exercising actual subprocess execution and FFmpeg-generated 15s 320×320 H.264 fixture, stale-file rejection, wrong requested duration, nonzero child exit, and missing output. Exact GitHub blob matches: adapter `8f26775f584477795c573a9911e6a29cbcff2b58`, test `d066103ca93ad397fcda7e659ec849435d5bb8b3`, existing process runner `ff2bd2536e6f2db8667a0685ee0166b79aff65d1`, QA `1e18db91b9e55e7d0785fd7ee513fcff0bbf12be`. Fixture is NOT native Animate or Remotion footage.
+- UI/Director/Timeline: optional Animate shot tag `animate-style` persists through project normalization; existing default engine choices preserved. Status code-only, fail-closed dispatch; **8/8 exact GitHub source logic and wiring checks passed in V8**, not device E2E.
+- Commits: adapter `76680a93174b501ea75db14bcd24097638d70cb0`, test `b81363e70258278c4ac803550a845556d1945fd5`, routing/UI/test through `48635196c220e15c574bd4ad51b62e4c340f4e90`.
+- Remaining: local Git clone of upstream still fails DNS (github.com); native Node Playwright package and browser installation not verified, native 60s official example not rendered, no prompt-to-piece generator or browser-to-render-job connection, no upstream artistic review, no Remotion native acceptance, no full repo build or deployment. Do not promote P0.
+
+### Next executable native acceptance
+On a trusted network-enabled Windows Node/FFmpeg workstation, clone upstream Animate and the DesignOS feature branch; install Playwright and Chromium following upstream README. From DesignOS root run:
+```powershell
+node --test vibe-renderer/tests/animate-adapter.test.mjs
+node vibe-renderer/scripts/animate-adapter.mjs "<animate checkout>/plugins/animate/skills/animate" "<animate checkout>/plugins/animate/skills/animate/examples/history-of-ai" "./animate-native-output" 60
+```
+Output directory must not already exist; parent must exist. Inspect final.mp4 and receipt.json. Run native build/export/review on a trusted editable copy separately for visual quality and audio checks, then modify a shot and rerender. Only after native evidence, implement safe sandboxed prompt-to-piece generation and connect verified job/artifact state to the shared UI; keep Remotion composition separate. No recurring automation or production deployment initiated.
