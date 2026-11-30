@@ -14,4 +14,7 @@ with tempfile.TemporaryDirectory(prefix="knowa-animate-mp4-") as tmp:
  assert result["duration"]==5.0,result
  assert set(result["codecs"])=={"h264","aac"},result
  assert result["bytes"]>20000,result
+ assert result["audioMode"]=="animate-native-procedural-score",result
+ assert result["storyboardFrames"]>=2,result
+ assert result["storyboardBytes"]>2000,result
  print("KNOWA_ANIMATE_MP4_SMOKE_PASS",result,flush=True)
