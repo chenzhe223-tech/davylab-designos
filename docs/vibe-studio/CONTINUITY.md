@@ -234,3 +234,21 @@ READ FIRST: `docs/vibe-studio/DELIVERY_STATUS.md` is the current P0–P3 accepta
 - GitHub source readback verified the try boundary precedes initial persistence and the cleanup path is present. This is source-contract verification, not proof that a live Remotion CLI exited or MP4 rendered.
 - Current container has Node 22 and FFmpeg/FFprobe but DNS for registry.npmjs.org and github.com is unavailable; no Remotion package install, full repo checkout, typecheck, E2E render or device QA could run. No CI, licensed rendering or production deployment was started.
 - **Next required acceptance:** network-enabled, authorized runner; Remotion licensing/usage confirmation; root `npm run check`, renderer `npm test && npm run typecheck`, 15s and edited 17s Remotion videos, independent visual/ffprobe/black-frame/receipt QA and multi-device persistence tests. P0 remains not accepted.
+
+
+## 2026-11-30 · VIBE-ANIMATE-01 (P0 native-engine adapter)
+
+- Upstream README and actual build/export/review tools inspected through GitHub: cth9191/animate (MIT per README). The native Skill assembles Canvas code, renders with Playwright/Chromium and muxes through FFmpeg. No Claude/ElevenLabs API call or new paid resource used.
+- `vibe-renderer/scripts/animate-adapter.mjs` invokes the upstream build and export on a fresh staged copy of a **trusted operator-authored piece**; excludes stale outputs, rejects nonregular inputs, checks duration/resolution/H.264/black frames via existing QA, hashes actual MP4, creates a new output directory and receipt, and removes partial outputs on failure. No untrusted generated code may execute through a public API. Artistic review remains explicitly pending.
+- `vibe-renderer/tests/animate-adapter.test.mjs`: local Node 22 executable integration test **1/1 passed**, exercising actual subprocess execution and FFmpeg-generated 15s 320×320 H.264 fixture, stale-file rejection, wrong requested duration, nonzero child exit, and missing output. Exact GitHub blob matches: adapter `8f26775f584477795c573a9911e6a29cbcff2b58`, test `d066103ca93ad397fcda7e659ec849435d5bb8b3`, existing process runner `ff2bd2536e6f2db8667a0685ee0166b79aff65d1`, QA `1e18db91b9e55e7d0785fd7ee513fcff0bbf12be`. Fixture is NOT native Animate or Remotion footage.
+- UI/Director/Timeline: optional Animate shot tag `animate-style` persists through project normalization; existing default engine choices preserved. Status code-only, fail-closed dispatch; **8/8 exact GitHub source logic and wiring checks passed in V8**, not device E2E.
+- Commits: adapter `76680a93174b501ea75db14bcd24097638d70cb0`, test `b81363e70258278c4ac803550a845556d1945fd5`, routing/UI/test through `48635196c220e15c574bd4ad51b62e4c340f4e90`.
+- Remaining: local Git clone of upstream still fails DNS (github.com); native Node Playwright package and browser installation not verified, native 60s official example not rendered, no prompt-to-piece generator or browser-to-render-job connection, no upstream artistic review, no Remotion native acceptance, no full repo build or deployment. Do not promote P0.
+
+### Next executable native acceptance
+On a trusted network-enabled Windows Node/FFmpeg workstation, clone upstream Animate and the DesignOS feature branch; install Playwright and Chromium following upstream README. From DesignOS root run:
+```powershell
+node --test vibe-renderer/tests/animate-adapter.test.mjs
+node vibe-renderer/scripts/animate-adapter.mjs "<animate checkout>/plugins/animate/skills/animate" "<animate checkout>/plugins/animate/skills/animate/examples/history-of-ai" "./animate-native-output" 60
+```
+Output directory must not already exist; parent must exist. Inspect final.mp4 and receipt.json. Run native build/export/review on a trusted editable copy separately for visual quality and audio checks, then modify a shot and rerender. Only after native evidence, implement safe sandboxed prompt-to-piece generation and connect verified job/artifact state to the shared UI; keep Remotion composition separate. No recurring automation or production deployment initiated.
