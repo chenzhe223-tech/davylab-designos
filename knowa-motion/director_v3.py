@@ -63,21 +63,29 @@ def download_verified_asset(asset_id, target):
 
 def build_frames(project,folder):
  manifest={};sources=[]
- for s in project["scenes"]:
-  if s["visualType"]!="live-action":continue
-  aid=s["assetId"]
+ for scene in project["scenes"]:
+  if scene["visualType"]!="live-action":continue
+  aid=scene["assetId"]
   if aid in manifest:continue
+  asset=ASSETS[aid]
   folder=pathlib.Path(folder);folder.mkdir(exist_ok=True,parents=True)
-  src=folder/(aid+".webm")
-  sources.append(download_verified_asset(aid,src))
   outdir=folder/aid;outdir.mkdir(exist_ok=True)
-  seconds=min(5.5,max(1,s["durationSec"]))
-  subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",str(src),"-t",str(seconds),
+  seconds=min(5.5,max(1,scene["durationSec"]))
+  print("KNOWA_V3_ASSET_EXTRACT_START",aid,"seconds",seconds,flush=True)
+  command=["ffmpeg","-hide_banner","-loglevel","error","-y",
+   "-rw_timeout","18000000","-user_agent","KNOWA-Motion/0.3 (science video renderer)",
+   "-i",asset["media_url"],"-t",str(seconds),
    "-vf","fps="+str(project["fps"])+",scale="+str(project["width"])+":"+str(project["height"])+":force_original_aspect_ratio=increase,crop="+str(project["width"])+":"+str(project["height"]),
-   "-q:v","5",str(outdir/"f_%04d.jpg")],check=True,timeout=75,capture_output=True)
+   "-q:v","5",str(outdir/"f_%04d.jpg")]
+  try:
+   subprocess.run(command,check=True,timeout=85,capture_output=True)
+  except subprocess.CalledProcessError as ex:
+   raise RuntimeError("Real footage remote FFmpeg extraction failed: "+ex.stderr.decode(errors="replace")[-380:]) from ex
   frames=sorted(outdir.glob("f_*.jpg"))
-  if len(frames)<project["fps"]:raise RuntimeError("Not enough real video frames")
-  manifest[aid]=["assets/"+aid+"/"+f.name for f in frames]
+  if len(frames)<project["fps"]:raise RuntimeError("Not enough extracted footage frames")
+  manifest[aid]=["assets/"+aid+"/"+frame.name for frame in frames]
+  sources.append({"assetId":aid,"source":asset["source"],"creator":asset["creator"],"title":asset["title"],"license":asset["license"],"frames":len(frames)})
+  print("KNOWA_V3_ASSET_EXTRACT_PASS",aid,"frames",len(frames),flush=True)
  return manifest,sources
 
 def render_v3(project,target):
@@ -99,6 +107,7 @@ def render_v3(project,target):
    page.goto(pagefile.as_uri(),wait_until="domcontentloaded",timeout=30000)
    page.wait_for_function("typeof window.__hyperSeek==='function'")
    for i in range(frames):
+    if i % max(1,F*2)==0:print("KNOWA_V3_FRAME_PROGRESS",i,"/",frames,flush=True)
     page.evaluate("t => window.__hyperSeek(t)",i/F)
     data=base64.b64decode(page.evaluate("document.querySelector(\'#stage\').toDataURL(\'image/png\').split(\',\')[1]"))
     ff.stdin.write(data)
