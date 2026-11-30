@@ -1,5 +1,6 @@
 import {normalizeCreationMode} from './creation-modes.mjs';
 import {normalizeAnimateStyle} from './animate-styles.mjs';
+import {normalizeDiagram} from './structured-film.mjs';
 const text=(value,max)=>String(value??'').trim().slice(0,max);
 const list=(raw,max=24)=>Array.isArray(raw)?raw.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,80)).filter((x,i,all)=>all.indexOf(x)===i).slice(0,max):[];
 const tags=new Set(['precise-math','cinematic-product','character-story','knowledge-explainer','animate-style']);
@@ -11,6 +12,7 @@ export function normalizeShots(raw){
   const duration=Number(s.duration??(Number(s.end)-Number(s.start)));
   if(!Number.isInteger(duration)||duration<1||duration>120)throw new Error('第 '+(i+1)+' 个镜头时长必须为 1–120 整数秒');
   const shot={id:text(s.id,80)||'shot-'+(i+1),start:cursor,end:cursor+duration,duration,title:text(s.title,100)||'镜头 '+(i+1),visual:text(s.visual,1000),visualFamily:['city','particles','nature'].includes(s.visualFamily)?s.visualFamily:'auto',motion:text(s.motion,1000),narration:text(s.narration,1000),tags:list(s.tags).filter(x=>tags.has(x)),characterIds:list(s.characterIds),sourceIds:list(s.sourceIds)};
+  if(s.diagram!=null)shot.diagram=normalizeDiagram(s.diagram);
   cursor+=duration;return shot;
  });
 }
