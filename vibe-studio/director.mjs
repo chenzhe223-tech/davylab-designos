@@ -1,6 +1,7 @@
 /** Shot-level director contract; metadata is not engine installation evidence. */
 export const ENGINE_CATALOG=Object.freeze({
  remotion:{role:'compositor',phase:'P0',capabilities:['composition','timeline','subtitles','procedural'],status:'code-only'},
+ animate:{role:'animation',phase:'P0',capabilities:['procedural','illustration','style-plugins'],status:'code-only'},
  anidoodle:{role:'animation',phase:'P0',capabilities:['procedural','illustration'],status:'not-integrated'},
  knowledgeFilm:{role:'knowledge',phase:'P1',capabilities:['knowledge','explanation'],status:'not-integrated'},
  stickman:{role:'narrative',phase:'P2',capabilities:['characters','story'],status:'not-integrated'},
@@ -12,6 +13,7 @@ export const ENGINE_STATES=Object.freeze(['not-integrated','code-only','tested',
 export function chooseEngine({mode,visualFamily='auto',tags=[]}={}){
  if(!Object.hasOwn(MODES,mode))throw new Error('Unsupported creation mode');
  if(!Array.isArray(tags)||tags.some(t=>typeof t!=='string'))throw new Error('Invalid shot tags');
+ if(tags.includes('animate-style'))return 'animate';
  if(tags.includes('precise-math'))return 'manim';
  if(tags.includes('cinematic-product'))return 'shotcraft';
  if(tags.includes('character-story'))return 'stickman';
