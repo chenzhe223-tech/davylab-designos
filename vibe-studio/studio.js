@@ -2,6 +2,7 @@ import {normalizeCreationMode,modeDescription,demoShotsForMode} from './creation
 import {normalizeShots,updateShot,moveShot,removeShot,projectSnapshot,totalDuration} from './timeline.mjs';
 import {resolvePreviewFrame} from './canvas-plan.mjs';
 import {planDirectorProject,ENGINE_CATALOG} from './director.mjs';
+import {ANIMATE_STYLES,normalizeAnimateStyle,recommendAnimateStyle,createAnimateBrief} from './animate-styles.mjs';
 import {saveRevision,listRevisions,restoreRevision} from './revisions.mjs';
 const $=id=>document.getElementById(id);
 const KEY='davylab.vibe.p0';
@@ -74,6 +75,15 @@ function renderDirectorPlan(){
    const title=document.createElement('span');title.textContent='镜头 '+(shot.index+1)+' · '+shot.preferredEngine;
    const status=document.createElement('span');status.className='director-status';status.textContent=shot.canDispatch?'运行已验证':shot.engineState==='code-only'?'代码已接入，待真实运行验证':'未集成，不能直接渲染';
    item.append(title,status);container.append(item)
+  }
+  if(plan.shots.some(s=>s.preferredEngine==='animate')){
+   const styleRow=document.createElement('div');styleRow.className='director-shot';
+   const style=document.createElement('select');style.setAttribute('aria-label','Animate 整部影片风格');style.className='engine-tag-select';
+   for(const entry of ANIMATE_STYLES){const option=document.createElement('option');option.value=entry.id;option.textContent=entry.label;style.append(option)}
+   style.value=normalizeAnimateStyle(project.animateStyle??recommendAnimateStyle(project.mode));
+   style.addEventListener('change',()=>{project.animateStyle=style.value;renderDirectorPlan();status('Animate 风格已更新；请保存项目。原生渲染尚待验证。')});
+   styleRow.append(style,makeButton('导出 Animate 制作任务',()=>{try{const brief=createAnimateBrief(synchronize());download('animate-production-brief.json',JSON.stringify(brief,null,2));status('已导出整部影片制作任务；尚未生成动画代码或 MP4')}catch(e){status(e.message)}}));container.append(styleRow);
+   const hint=document.createElement('small');hint.textContent=ANIMATE_STYLES.find(s=>s.id===style.value).description+'。此任务包含整部影片分镜，非单镜头渲染。';container.append(hint);
   }
   const foot=document.createElement('small');foot.textContent='Remotion 为统一合成底座；其他 Skill 必须通过独立真实运行测试才能启用。';container.append(foot)
  }catch(error){container.textContent='引擎建议无法计算：'+error.message}
