@@ -7,5 +7,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY knowa-motion/ .
 RUN python smoke_test.py
 RUN python smoke_test_v3.py
+RUN python smoke_test_lowmem.py
 ENV PORT=10000
 CMD ["sh","-c","uvicorn app:app --host 0.0.0.0 --port ${PORT:-10000} --workers 1"]
