@@ -1,4 +1,5 @@
 import {normalizeCreationMode} from './creation-modes.mjs';
+import {normalizeAnimateStyle} from './animate-styles.mjs';
 const text=(value,max)=>String(value??'').trim().slice(0,max);
 const list=(raw,max=24)=>Array.isArray(raw)?raw.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,80)).filter((x,i,all)=>all.indexOf(x)===i).slice(0,max):[];
 const tags=new Set(['precise-math','cinematic-product','character-story','knowledge-explainer','animate-style']);
@@ -25,4 +26,4 @@ export function updateShot(shots,index,patch){if(!Number.isInteger(index)||index
 export function moveShot(shots,index,delta){const target=index+delta;if(index<0||index>=shots.length||target<0||target>=shots.length)return normalizeShots(shots);const next=shots.map(s=>({...s}));[next[index],next[target]]=[next[target],next[index]];return normalizeShots(next)}
 export function removeShot(shots,index){if(index<0||index>=shots.length)return normalizeShots(shots);return normalizeShots(shots.filter((_,i)=>i!==index))}
 export function totalDuration(shots){return normalizeShots(shots).reduce((t,s)=>t+s.duration,0)}
-export function projectSnapshot(project){if(!project||typeof project!=='object')throw Error('无效工程');return {schemaVersion:2,mode:normalizeCreationMode(project.mode),prompt:text(project.prompt,4000),format:project.format==='landscape'?'landscape':'portrait',shots:normalizeShots(project.shots||[]),sources:normalizeSources(project.sources),claims:normalizeClaims(project.claims),characters:normalizeCharacters(project.characters)}}
+export function projectSnapshot(project){if(!project||typeof project!=='object')throw Error('无效工程');return {schemaVersion:2,...(project.animateStyle!=null?{animateStyle:normalizeAnimateStyle(project.animateStyle)}:{}),mode:normalizeCreationMode(project.mode),prompt:text(project.prompt,4000),format:project.format==='landscape'?'landscape':'portrait',shots:normalizeShots(project.shots||[]),sources:normalizeSources(project.sources),claims:normalizeClaims(project.claims),characters:normalizeCharacters(project.characters)}}
