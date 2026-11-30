@@ -12,7 +12,7 @@ TOKEN=os.getenv("KNOWA_MOTION_TOKEN","")
 JOBS={}
 QUEUE_LIMIT=2
 TTL=3600
-ENGINE_VERSION="knowa-motion-render-p0.3"
+ENGINE_VERSION="knowa-motion-render-p0.4"
 
 HTML=r'''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><style>html,body{padding:0;margin:0;background:#102238}canvas{display:block}</style><canvas id="stage" width="540" height="720"></canvas><script>
 const sceneData=window.__STORYBOARD__;
@@ -133,6 +133,14 @@ def job_status(job_id:str):
     job=JOBS.get(job_id)
     if not job:raise HTTPException(404,"Job not found or expired")
     return {"state":job["state"],"metadata":job.get("metadata"),"error":job.get("error")}
+
+@app.get("/jobs/{job_id}/storyboard")
+def job_storyboard(job_id:str):
+    job=JOBS.get(job_id)
+    if not job or job["state"]!="completed":raise HTTPException(404,"Storyboard not ready")
+    path=pathlib.Path(job["dir"])/"storyboard.webp"
+    if not path.is_file():raise HTTPException(404,"No storyboard sheet for this engine")
+    return FileResponse(path,media_type="image/webp",filename="KNOWA_storyboard.webp")
 
 @app.get("/jobs/{job_id}/file")
 def job_file(job_id:str):
