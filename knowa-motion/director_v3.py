@@ -44,8 +44,9 @@ def validate_v3(obj):
  for i in range(1,len(out)):
   if out[i]["startSec"]>out[i-1]["startSec"]+out[i-1]["durationSec"]+.02:raise ValueError("Black-frame gap in storyboard")
  return {"storyboardVersion":3,"projectId":str(obj.get("projectId","knowa-director-v3"))[:70],"topic":str(obj.get("topic",""))[:100],
- "mode":mode,"style":style,"durationSec":D,"fps":18 if D==15 else 12,
- "width":720 if D==15 else 540,"height":1280 if ch=="douyin" and D==15 else 960 if D==15 else 960 if ch=="douyin" else 720,
+ "mode":mode,"style":style,"durationSec":D,"fps":18 if D==15 and os.getenv("KNOWA_V3_QUALITY")=="hd" else 12,
+ "width":720 if D==15 and os.getenv("KNOWA_V3_QUALITY")=="hd" else 540,
+ "height":1280 if ch=="douyin" and D==15 and os.getenv("KNOWA_V3_QUALITY")=="hd" else 960 if ch=="douyin" else 960 if D==15 and os.getenv("KNOWA_V3_QUALITY")=="hd" else 720,
  "channel":ch,"palette":PALETTES[style],"scenes":out}
 
 def download_verified_asset(asset_id, target):
