@@ -4,13 +4,15 @@ from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import FileResponse
 from playwright.sync_api import sync_playwright
 from director_v3 import validate_v3, render_v3
+from animate_bridge import generate_animate_manifest, STYLES
+from animate_renderer import render_animate
 
 app=FastAPI(title="KNOWA Zero-Model Motion",docs_url=None,redoc_url=None)
 TOKEN=os.getenv("KNOWA_MOTION_TOKEN","")
 JOBS={}
 QUEUE_LIMIT=2
 TTL=3600
-ENGINE_VERSION="knowa-motion-render-p0.2"
+ENGINE_VERSION="knowa-motion-render-p0.3"
 
 HTML=r'''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><style>html,body{padding:0;margin:0;background:#102238}canvas{display:block}</style><canvas id="stage" width="540" height="720"></canvas><script>
 const sceneData=window.__STORYBOARD__;
@@ -98,7 +100,7 @@ def cleanup():
 
 @app.get("/health")
 def health():
-    return {"ok":True,"engine":ENGINE_VERSION,"directorV3":True,"mode":"zero-external-generation-model","available":bool(TOKEN)}
+    return {"ok":True,"engine":ENGINE_VERSION,"directorV3":True,"animateEngine":True,"animateStyles":list(STYLES),"mode":"zero-external-generation-model","available":bool(TOKEN)}
 
 @app.post("/jobs")
 async def create_job(request:Request):
@@ -109,7 +111,7 @@ async def create_job(request:Request):
     if sum(x["state"] in ("pending","running") for x in JOBS.values())>=QUEUE_LIMIT:raise HTTPException(429,"Render queue full")
     try:
         raw=await request.json()
-        story=validate_v3(raw) if isinstance(raw,dict) and raw.get("storyboardVersion")==3 else validate(raw)
+        story=raw if isinstance(raw,dict) and raw.get("engine")=="animate" and generate_animate_manifest(raw) else (validate_v3(raw) if isinstance(raw,dict) and raw.get("storyboardVersion")==3 else validate(raw))
     except Exception as e:raise HTTPException(400,str(e))
     job_id=secrets.token_urlsafe(24)
     directory=tempfile.mkdtemp(prefix="knowa_motion_")
@@ -117,7 +119,7 @@ async def create_job(request:Request):
     async def process():
         JOBS[job_id]["state"]="running"
         try:
-            JOBS[job_id]["metadata"]=await asyncio.to_thread(render_v3 if story.get("storyboardVersion")==3 else render,story,directory)
+            JOBS[job_id]["metadata"]=await asyncio.to_thread(render_animate if story.get("engine")=="animate" else render_v3 if story.get("storyboardVersion")==3 else render,story,directory)
             JOBS[job_id]["state"]="completed"
         except Exception as e:
             JOBS[job_id]["state"]="failed"
