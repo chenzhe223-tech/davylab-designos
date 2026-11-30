@@ -1,7 +1,7 @@
 import {normalizeCreationMode} from './creation-modes.mjs';
 const text=(value,max)=>String(value??'').trim().slice(0,max);
 const list=(raw,max=24)=>Array.isArray(raw)?raw.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,80)).filter((x,i,all)=>all.indexOf(x)===i).slice(0,max):[];
-const tags=new Set(['precise-math','cinematic-product','character-story','knowledge-explainer']);
+const tags=new Set(['precise-math','cinematic-product','character-story','knowledge-explainer','animate-style']);
 export function normalizeShots(raw){
  if(!Array.isArray(raw)||raw.length>24)throw new Error('镜头数量必须在 0–24 之间');
  let cursor=0;
