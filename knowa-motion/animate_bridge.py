@@ -117,7 +117,10 @@ def _script_json(data:dict)->str:
  return json.dumps(data,ensure_ascii=False,separators=(",",":")).replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
 
 def _head(man:dict)->str:
- data=_script_json(man)
+ # Upstream build forbids all URLs and data URIs inside the self-contained stage.
+ # Provenance and web research remain in brief.md and knowa-manifest.json.
+ allowed=('topic','durationSec','fps','format','formats','palette','scenes','animateStyle')
+ data=_script_json({key:man[key] for key in allowed})
  return """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KNOWA Science Animator</title>
