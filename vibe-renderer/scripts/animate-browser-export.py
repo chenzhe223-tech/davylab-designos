@@ -17,6 +17,7 @@ def export(html, output, chromium, silent=False):
                 ctx.route('**/*',lambda r:r.abort())
                 page=ctx.new_page(); errors=[]
                 page.on('pageerror',lambda exc:errors.append(str(exc)))
+                page.goto('about:blank?export=1',wait_until='load',timeout=30000)
                 page.set_content(html.read_text(encoding='utf-8'),wait_until='load',timeout=30000)
                 page.wait_for_function('window.TIMELINE && typeof window.renderFrame === "function"',timeout=15000)
                 meta=page.evaluate('''()=>{const t=window.TIMELINE,c=document.getElementById('c');return [t.width||c.width,t.height||c.height,t.fps,t.frames]}''')
