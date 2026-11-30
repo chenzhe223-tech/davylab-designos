@@ -13,5 +13,6 @@ RUN python smoke_test_v3.py
 RUN python smoke_test_lowmem.py
 RUN python smoke_test_animate.py
 RUN python smoke_test_animate_mp4.py
+RUN python smoke_test_animate_storycraft.py
 ENV PORT=10000
 CMD ["sh","-c","uvicorn app:app --host 0.0.0.0 --port ${PORT:-10000} --workers 1"]
