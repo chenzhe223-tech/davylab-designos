@@ -1,0 +1,67 @@
+{
+  "storyboardVersion": 3,
+  "projectId": "knowa-science-eating-v3-15s",
+  "topic": "为什么人需要吃饭？",
+  "style": "editorial",
+  "channel": "xiaohongshu",
+  "mode": "mixed",
+  "durationSec": 15,
+  "sources": [
+    {
+      "title": "Nutrition",
+      "publisher": "MedlinePlus",
+      "url": "https://medlineplus.gov/nutrition.html",
+      "type": "science-reference"
+    },
+    {
+      "title": "Cooking Chicken and Rice",
+      "publisher": "Alabama Extension / Flickr",
+      "url": "https://www.flickr.com/photos/alabama_extension/50167728882/",
+      "license": "Public domain (original source)",
+      "type": "real-footage"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "S1",
+      "role": "hook",
+      "tag": "REAL FOOTAGE",
+      "title": "吃饭，究竟在补充什么？",
+      "subtitle": "从生活里的每一餐开始",
+      "visualType": "live-action",
+      "assetId": "cc0-meal-prep",
+      "startSec": 0,
+      "durationSec": 4
+    },
+    {
+      "id": "S2",
+      "role": "intuition",
+      "tag": "NARRATOR",
+      "title": "身体需要持续获得能量",
+      "subtitle": "心跳、呼吸、日常活动都需要能量",
+      "visualType": "character-host",
+      "startSec": 3.82,
+      "durationSec": 3.83
+    },
+    {
+      "id": "S3",
+      "role": "mechanism",
+      "tag": "HOW IT WORKS",
+      "title": "营养如何被身体利用？",
+      "subtitle": "食物经过消化、吸收，提供营养",
+      "visualType": "science-flow",
+      "startSec": 7.47,
+      "durationSec": 3.93
+    },
+    {
+      "id": "S4",
+      "role": "takeaway",
+      "tag": "THREE TAKEAWAYS",
+      "title": "不是只要吃饱就够了",
+      "subtitle": "能量 · 必需营养 · 均衡膳食",
+      "visualType": "summary-kinetic",
+      "startSec": 11.23,
+      "durationSec": 3.77
+    }
+  ]
+}
