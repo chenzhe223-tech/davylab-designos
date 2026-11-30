@@ -3,13 +3,14 @@ import asyncio, json, os, pathlib, secrets, shutil, subprocess, tempfile, time, 
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import FileResponse
 from playwright.sync_api import sync_playwright
+from director_v3 import validate_v3, render_v3
 
 app=FastAPI(title="KNOWA Zero-Model Motion",docs_url=None,redoc_url=None)
 TOKEN=os.getenv("KNOWA_MOTION_TOKEN","")
 JOBS={}
 QUEUE_LIMIT=2
 TTL=3600
-ENGINE_VERSION="knowa-motion-render-p0.1"
+ENGINE_VERSION="knowa-motion-render-p0.2"
 
 HTML=r'''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><style>html,body{padding:0;margin:0;background:#102238}canvas{display:block}</style><canvas id="stage" width="540" height="720"></canvas><script>
 const sceneData=window.__STORYBOARD__;
@@ -97,7 +98,7 @@ def cleanup():
 
 @app.get("/health")
 def health():
-    return {"ok":True,"engine":ENGINE_VERSION,"mode":"zero-external-generation-model","available":bool(TOKEN)}
+    return {"ok":True,"engine":ENGINE_VERSION,"directorV3":True,"mode":"zero-external-generation-model","available":bool(TOKEN)}
 
 @app.post("/jobs")
 async def create_job(request:Request):
@@ -106,7 +107,9 @@ async def create_job(request:Request):
     if not hmac.compare_digest(request.headers.get("x-knowa-motion-token",""),TOKEN):raise HTTPException(403,"Forbidden")
     if int(request.headers.get("content-length","0") or "0")>22000:raise HTTPException(413,"Storyboard too large")
     if sum(x["state"] in ("pending","running") for x in JOBS.values())>=QUEUE_LIMIT:raise HTTPException(429,"Render queue full")
-    try:story=validate(await request.json())
+    try:
+        raw=await request.json()
+        story=validate_v3(raw) if isinstance(raw,dict) and raw.get("storyboardVersion")==3 else validate(raw)
     except Exception as e:raise HTTPException(400,str(e))
     job_id=secrets.token_urlsafe(24)
     directory=tempfile.mkdtemp(prefix="knowa_motion_")
@@ -114,7 +117,7 @@ async def create_job(request:Request):
     async def process():
         JOBS[job_id]["state"]="running"
         try:
-            JOBS[job_id]["metadata"]=await asyncio.to_thread(render,story,directory)
+            JOBS[job_id]["metadata"]=await asyncio.to_thread(render_v3 if story.get("storyboardVersion")==3 else render,story,directory)
             JOBS[job_id]["state"]="completed"
         except Exception as e:
             JOBS[job_id]["state"]="failed"
