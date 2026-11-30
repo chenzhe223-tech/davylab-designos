@@ -1,0 +1,42 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>
+html,body{margin:0;background:#0d2033;overflow:hidden}canvas{display:block}
+</style></head><body><canvas id="stage"></canvas><script>
+"use strict";
+const P=__KNOWA_PROJECT_JSON__,C=document.getElementById("stage"),G=C.getContext("2d",{alpha:false});
+C.width=P.width;C.height=P.height;
+for(const [key,val] of Object.entries({compositionId:"knowa-science-v3",width:P.width,height:P.height,duration:P.durationSec,fps:P.fps,compositionVariables:JSON.stringify({topic:P.topic,mode:P.mode})}))C.dataset[key]=val;
+const W=C.width,H=C.height,S=Math.min(W/720,H/960),scenes=P.scenes,palette=P.palette,media=__KNOWA_FRAME_MANIFEST__;
+const clamp=(v)=>Math.max(0,Math.min(1,v)),ease=v=>{v=clamp(v);return v*v*(3-2*v)};
+function fg(size,weight=650){G.font=Math.round(size*S)+"px 'Noto Sans CJK SC','Microsoft Yahei',sans-serif";G.font=String(weight)+" "+G.font}
+function txt(str,x,y,size,color,width,weight=650){fg(size,weight);G.fillStyle=color;G.textAlign="left";G.textBaseline="alphabetic";let lines=[],current="";for(const c of String(str||"")){if(current&&G.measureText(current+c).width>width){lines.push(current);current=c}else current+=c}if(current)lines.push(current);lines.slice(0,3).forEach((line,i)=>G.fillText(line,x,y+i*size*S*1.4))}
+function rect(x,y,w,h,color,r=0){G.fillStyle=color;if(r){G.beginPath();G.roundRect(x,y,Math.max(1,w),Math.max(1,h),r);G.fill()}else G.fillRect(x,y,w,h)}
+function circ(x,y,r,c){G.beginPath();G.arc(x,y,r,0,Math.PI*2);G.fillStyle=c;G.fill()}
+function seg(x,y,a,b,c,th){G.beginPath();G.moveTo(x,y);G.lineTo(a,b);G.lineWidth=th;G.strokeStyle=c;G.stroke()}
+function random(seed){let a=seed>>>0;return()=>{a+=0x6d2b79f5;let x=a;x=Math.imul(x^x>>>15,x|1);x^=x+Math.imul(x^x>>>7,x|61);return((x^x>>>14)>>>0)/4294967296}}
+const seed=random(59),particles=Array.from({length:45},()=>[seed(),seed(),seed()*2+1]);
+function base(t){const grad=G.createLinearGradient(0,0,W,H);grad.addColorStop(0,palette.bg1);grad.addColorStop(1,palette.bg2);G.fillStyle=grad;G.fillRect(0,0,W,H);G.globalAlpha=.20;for(const [x,y,r] of particles)circ(x*W+Math.sin(t*.1+x*4)*6*S,y*H,r*S,palette.primary);G.globalAlpha=1}
+function graphics(t,kind,progress){const cx=W*.5,cy=H*.40;G.save();
+if(kind==="character-host"){
+const bob=Math.sin(t*2)*5*S;G.translate(cx,cy+bob);
+rect(-144*S,79*S,288*S,260*S,palette.primary,72*S);
+rect(-116*S,110*S,232*S,225*S,palette.bg2,58*S);
+circ(0,-52*S,111*S,"#f2c1a3");rect(-109*S,-149*S,218*S,56*S,"#172e44",30*S);
+circ(-47*S,-38*S,6*S,"#19334b");circ(50*S,-38*S,6*S,"#19334b");
+G.beginPath();G.ellipse(0,18*S,19*S,(4+Math.abs(Math.sin(t*7))*9)*S,0,0,Math.PI*2);G.fillStyle="#ad6665";G.fill();
+seg(-121*S,155*S,-213*S,39*S,palette.primary,20*S);
+circ(-213*S,39*S,22*S,"#f2c1a3");
+}else if(kind==="science-flow"){
+const words=["食物","消化","营养供能"];
+words.forEach((v,i)=>{const x=W*(.20+i*.30),e=ease(progress*2-i*.22);G.globalAlpha=e;circ(x,cy,61*S,i===1?palette.accent:palette.primary);txt(v,x-50*S,cy+110*S,17,palette.text,120*S);if(i<2)seg(x+61*S,cy,x+W*.24*e,cy,palette.accent,5*S)});G.globalAlpha=1;
+for(let i=0;i<14;i++)circ(W*(.14+((i*101+t*20)%520)/720*.72),cy+Math.sin(i*2+t)*30*S,(2+i%3)*S,"#ffffffac");
+}else{
+const words=[["01","能量来源"],["02","生长修复"],["03","均衡膳食"]];
+words.forEach((v,i)=>{const e=ease((progress-i*.15)*2),y=H*(.24+i*.17)+(1-e)*26*S;G.globalAlpha=e;rect(W*.10,y,W*.8,111*S,"#ffffff16",16*S);rect(W*.1,y,7*S,111*S,palette.accent,3*S);txt(v[0],W*.15,y+64*S,35,palette.accent,80*S,800);txt(v[1],W*.29,y+64*S,30,palette.text,W*.56,790)});G.globalAlpha=1}
+G.restore()}
+const cache=new Map();
+async function imageAt(url){if(!url)return null;if(cache.has(url))return cache.get(url);const i=new Image();i.src=url;const x=await i.decode().then(()=>i).catch(()=>null);cache.set(url,x);return x}
+function footage(img,p){if(img){let scale=Math.max(W/img.width,H/img.height)*(1.01+.045*p);G.drawImage(img,(W-img.width*scale)/2,(H-img.height*scale)/2,img.width*scale,img.height*scale)}else{rect(0,0,W,H,"#173e3c");for(let j=0;j<9;j++)circ(W*(.15+(j%3)*.32),H*(.25+Math.floor(j/3)*.22),55*S,"#42816e")}const gradient=G.createLinearGradient(0,0,0,H);gradient.addColorStop(0,"#081b2d23");gradient.addColorStop(.64,"#061827a8");gradient.addColorStop(1,"#061827ee");G.fillStyle=gradient;G.fillRect(0,0,W,H)}
+function overlay(scene,i,t){rect(40*S,40*S,W-80*S,1*S,"#ffffff48");txt("KNOWA / SCIENCE FILMS",42*S,78*S,17,palette.text,W*.7,720);txt("0"+(i+1)+" / 0"+scenes.length,W-115*S,78*S,15,palette.accent,100*S,750);rect(37*S,H-277*S,W-74*S,203*S,"#071827bd",18*S);txt(scene.tag||"SCIENCE",57*S,H-246*S,14,palette.accent,W*.8,800);txt(scene.title,57*S,H-199*S,35,palette.text,W-116*S,800);txt(scene.subtitle,57*S,H-117*S,20,"#d3e4ed",W-116*S,480);rect(42*S,H-61*S,W-84*S,3*S,"#ffffff44");rect(42*S,H-61*S,(W-84*S)*t/P.durationSec,3*S,palette.accent);txt("By DAVYLAB",43*S,H-21*S,13,"#bdd1dd",W*.7)}
+async function renderAt(seconds){const t=Math.min(Math.max(0,Number(seconds)||0),P.durationSec-.001);base(t);let shown=0;for(let i=0;i<scenes.length;i++){const scene=scenes[i],progress=(t-scene.startSec)/scene.durationSec,fade=Math.min(.25,scene.durationSec*.07);let alpha=clamp(Math.min((t-scene.startSec)/fade,(scene.startSec+scene.durationSec-t)/fade,1));if(alpha<=0)continue;shown++;G.save();G.globalAlpha=alpha;if(scene.visualType==="live-action"){const frames=media[scene.assetId]||[];const idx=Math.min(frames.length-1,Math.floor(clamp(progress)*frames.length));footage(await imageAt(frames[idx]),clamp(progress))}else graphics(t,scene.visualType,clamp(progress));overlay(scene,i,t);G.restore()}if(!shown){const scene=scenes[scenes.length-1];graphics(t,scene.visualType,1);overlay(scene,scenes.length-1,t)}return true}
+window.__hyperSeek=renderAt;window.__hyperSeek(0);
+</script></body></html>
