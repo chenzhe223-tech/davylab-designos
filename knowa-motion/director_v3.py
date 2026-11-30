@@ -6,10 +6,10 @@ STAGE = pathlib.Path(__file__).with_name("stage_v3.html")
 ASSETS = {
  "cc0-meal-prep": {
   "source": "https://www.flickr.com/photos/alabama_extension/50167728882/",
-  "license": "Public domain (CC0 equivalent, verified on original Flickr source)",
+  "license": "CC0 claimed on Wikimedia Commons; independent Flickr license review pending",
   "creator": "Alabama Extension / Devontae Lindsey",
   "title": "Cooking Chicken and Rice",
-  "media_url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/2b/Cooking_Chicken_and_Rice.webm/Cooking_Chicken_and_Rice.webm.360p.vp9.webm",
+  "media_url": "https://upload.wikimedia.org/wikipedia/commons/2/2b/Cooking_Chicken_and_Rice.webm",
  }
 }
 VISUALS={"live-action","character-host","science-flow","summary-kinetic"}
@@ -56,7 +56,7 @@ def download_verified_asset(asset_id, target):
    chunk=resp.read(1024*64)
    if not chunk:break
    length+=len(chunk)
-   if length>14*1024*1024:raise ValueError("Licensed sample asset exceeded 14MB")
+   if length>25*1024*1024:raise ValueError("Licensed sample asset exceeded 25MB")
    out.write(chunk)
  if pathlib.Path(target).stat().st_size<20000:raise ValueError("Video footage download incomplete")
  return {"assetId":asset_id,**{k:v for k,v in asset.items() if k!="media_url"},"bytes":length}
