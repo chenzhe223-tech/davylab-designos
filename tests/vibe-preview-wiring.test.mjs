@@ -10,8 +10,9 @@ test('production build retains Canvas timeline mapping module and all event cont
  const required=[...js.matchAll(/\$\('([^']+)'\)/g)].map(x=>x[1]);
  for(const id of required)assert.ok(ids.includes(id),'DOM ID missing: '+id);
  assert.match(js,/from '\.\/canvas-plan\.mjs'/);
- assert.match(js,/resolvePreviewFrame\(project\.shots,elapsed\)/);
- assert.match(js,/addEventListener\('click',\(\)=>\{start=performance\.now\(\)-shot\.start\*1000/);
+ assert.match(js,/resolvePreviewFrame\(recordingSnapshot\?\.shots\?\?project\.shots,elapsed\)/);
+ assert.match(js,/recordingSnapshot=projectSnapshot\(/,'recording must freeze the actual project');
+ assert.match(js,/addEventListener\('click',\(\)=>\{if\(recording\)\{[^}]*return\}start=performance\.now\(\)-shot\.start\*1000/,'timeline seeks must be blocked during recording');
  assert.match(js,/fitCanvas\(\)/);
  assert.match(planner,/resolveVisualFamily/);
  assert.match(css,/@media\(max-width:750px\)/);
