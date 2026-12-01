@@ -39,11 +39,13 @@ jobs:
       - name: Install and verify media utilities
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-cjk
           ffmpeg -version
           ffprobe -version
       - name: Run independent renderer tests and typecheck
         working-directory: vibe-renderer
+        env:
+          VIBE_RUN_FULL_FFMPEG_PROOF: 'true'
         run: |
           npm install --no-audit --no-fund
           npm test
@@ -58,9 +60,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install Chromium browser for actual interaction checks
+      - name: Install Chromium browser and media tools for actual interaction checks
         run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
           npm install --no-save --no-audit --no-fund @playwright/test
           npx playwright install --with-deps chromium
-      - name: Vibe browser interactions, responsive viewports and animated HTML
-        run: npx playwright test tests/e2e/vibe-p0.spec.mjs
+      - name: Vibe browser interactions, responsive viewports, animation export and media playback
+        env:
+          VIBE_MEDIA_E2E: 'true'
+        run: npx playwright test tests/e2e/vibe-p0.spec.mjs tests/e2e/vibe-p0-media.spec.mjs
