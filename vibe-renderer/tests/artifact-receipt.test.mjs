@@ -18,6 +18,10 @@ test('verified render produces a traceable SHA-256 delivery receipt',async()=>{
   assert.equal(receipt.outputSha256,hash);
   assert.equal(receipt.inputSha256,'a'.repeat(64));
   assert.equal(receipt.qaVerified,true);
+  assert.equal(receipt.engine,'remotion');
+  assert.equal(receipt.scope,'basic-procedural-composition');
+  assert.equal(receipt.artisticReview,'pending');
+  assert.equal(receipt.audio,'not-generated');
   assert.equal((await checkRenderReceipt(receipt)).valid,true);
   const path=join(dir,'receipt.json');await writeFile(path,JSON.stringify(receipt));
   assert.equal((await loadAndCheckReceipt(path)).sha256,hash);
