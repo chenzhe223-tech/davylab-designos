@@ -1,0 +1,44 @@
+name: Vibe P0 - Build and browser acceptance (no deploy)
+# A deliberate update of this workflow on the development branch requests a validation run.
+# Public repository, standard runner only; no cache, artifacts, licensed render, external API, or deployment.
+on:
+  push:
+    branches:
+      - feat/vibe-studio-architecture-20261114
+    paths:
+      - '.github/workflows/vibe-p0-build-acceptance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vibe-p0-build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Complete repository build and Node tests
+        run: npm run check
+      - name: Verify installed media utilities
+        run: |
+          ffmpeg -version
+          ffprobe -version
+      - name: Run independent renderer tests and typecheck
+        working-directory: vibe-renderer
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+          npm run typecheck
+      - name: Install Chromium browser for actual interaction checks
+        run: |
+          npm install --no-save --no-audit --no-fund @playwright/test
+          npx playwright install --with-deps chromium
+      - name: Vibe browser interactions, responsive viewports and animated HTML
+        run: npx playwright test tests/e2e/vibe-p0.spec.mjs
