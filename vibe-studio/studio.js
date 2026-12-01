@@ -245,12 +245,32 @@ $('record').onclick=async()=>{
  if(typeof MediaRecorder==='undefined'||typeof c.captureStream!=='function'){$('status').textContent='当前浏览器不支持 Canvas 视频录制';return}
  const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
  if(!mime){$('status').textContent='当前浏览器没有可用的 WebM 编码器';return}
- const stream=c.captureStream(30),chunks=[];let recorder;
- try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2500000})}catch(e){stream.getTracks().forEach(x=>x.stop());$('status').textContent='无法启动录制：'+e.message;return}
- recordingSnapshot=projectSnapshot({...project,prompt:$('prompt').value,format:$('format').value});recording=true;$('record').disabled=true;start=performance.now();$('status').textContent='录制中：'+duration+' 秒分镜动画（WebM，非正式 MP4）';
- recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
- recorder.onerror=()=>{$('status').textContent='录制失败，请检查浏览器权限与编码器'};
- recorder.onstop=()=>{stream.getTracks().forEach(x=>x.stop());recording=false;recordingSnapshot=null;$('record').disabled=false;if(chunks.length){download('davylab-vibe-'+duration+'s-preview.webm',new Blob(chunks,{type:mime}),mime);$('status').textContent='WebM 已导出；此文件不是 MP4'}else $('status').textContent='未生成有效视频数据'};
- try{recorder.start(250)}catch(e){stream.getTracks().forEach(x=>x.stop());recording=false;recordingSnapshot=null;$('record').disabled=false;status('录制启动失败：'+e.message);return}
- setTimeout(()=>{if(recorder.state==='recording')recorder.stop()},duration*1000);
+ const chunks=[];let stream,recorder;
+ try{
+  recordingSnapshot=projectSnapshot({...project,prompt:$('prompt').value,format:$('format').value});
+  stream=c.captureStream(30);
+  recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2500000});
+ }catch(e){stream?.getTracks().forEach(x=>x.stop());recordingSnapshot=null;status('无法启动录制：'+e.message);return}
+ recording=true;$('record').disabled=true;
+ let finished=false,failed=false,stopTimer,startedAt=performance.now();
+ const finish=(success,message)=>{
+  if(finished)return;finished=true;clearTimeout(stopTimer);
+  stream.getTracks().forEach(x=>x.stop());
+  recording=false;recordingSnapshot=null;$('record').disabled=false;
+  if(success&&chunks.length){download('davylab-vibe-'+duration+'s-preview.webm',new Blob(chunks,{type:mime}),mime);status('WebM 已导出；此文件不是 MP4')}
+  else status(message||'未生成有效视频数据');
+ };
+ recorder.ondataavailable=e=>{if(!finished&&e.data.size)chunks.push(e.data)};
+ recorder.onerror=()=>{
+  failed=true;
+  try{if(recorder.state!=='inactive')recorder.stop()}catch{}
+  finish(false,'录制失败；已丢弃不完整的视频，请重新录制');
+ };
+ recorder.onstop=()=>{
+  if(failed||performance.now()-startedAt<duration*1000-250){finish(false,'录制提前中断；已丢弃不完整的视频');return}
+  finish(chunks.length>0,'未生成有效视频数据');
+ };
+ try{recorder.start(250);startedAt=performance.now();start=startedAt;status('录制中：'+duration+' 秒分镜动画（WebM，非正式 MP4）')}
+ catch(e){finish(false,'录制启动失败：'+e.message);return}
+ stopTimer=setTimeout(()=>{try{if(recorder.state==='recording')recorder.stop();else if(!finished)finish(false,'录制意外停止；未导出视频')}catch(e){finish(false,'录制停止失败：'+e.message)}},duration*1000);
 };
