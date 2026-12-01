@@ -86,3 +86,9 @@
 .asset-row span{min-width:0;overflow-wrap:anywhere;font-size:11px;line-height:1.5;color:#d3e5f6}
 .shot-details select.engine-tag-select,.shot-details select.character-ref-select,.shot-details select.source-ref-select{grid-column:2/4;min-width:0;width:100%;font-size:12px;background:#163851;color:#eef7ff;border:1px solid #9fceef5c;border-radius:9px;min-height:38px;padding:7px}
 @media(max-width:750px){.production-assets{padding:12px}.asset-row{align-items:flex-start}.shot-details select.engine-tag-select,.shot-details select.character-ref-select,.shot-details select.source-ref-select{grid-column:1/4}}
+
+/* Actual mobile E2E found duration controls wider than their 65px grid track.
+   Override the old #shots input minimum at equal-or-higher specificity, not by hiding page overflow. */
+#shots .shot-details input{min-width:0!important;max-width:100%!important;width:100%}
+#shots .shot-details input.duration-input{min-width:0!important;max-width:100%!important;width:100%}
+@media(max-width:750px){.director-shot{min-width:0;flex-wrap:wrap}.director-shot>*{min-width:0;max-width:100%;overflow-wrap:anywhere}.director-shot select{flex:1 1 100%}.timeline-heading>*{min-width:0;overflow-wrap:anywhere}}
