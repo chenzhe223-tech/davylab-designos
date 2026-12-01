@@ -1,0 +1,68 @@
+name: Vibe P0 - Native Animate sample acceptance (no deploy)
+# Pinned MIT upstream, free standard runner, no models, no paid service, no artifact storage.
+on:
+  push:
+    branches:
+      - feat/vibe-studio-architecture-20261114
+    paths:
+      - '.github/workflows/vibe-p0-animate-native.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vibe-native-animate-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-animate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: cth9191/animate
+          ref: 7e5eb56feb2dd573f890e1b7b34748af43d58263
+          path: _animate-upstream
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install media and browser runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
+          npm install --prefix "$GITHUB_WORKSPACE/_animate-upstream" --no-save --no-audit --no-fund playwright
+          "$GITHUB_WORKSPACE/_animate-upstream/node_modules/.bin/playwright" --version
+          "$GITHUB_WORKSPACE/_animate-upstream/node_modules/.bin/playwright" install --with-deps chromium
+          git -C _animate-upstream rev-parse HEAD
+      - name: Actual upstream 60s animation via DAVYLAB adapter
+        run: |
+          skill="$GITHUB_WORKSPACE/_animate-upstream/plugins/animate/skills/animate"
+          node vibe-renderer/scripts/animate-adapter.mjs "$skill" "$skill/examples/history-of-ai" "$RUNNER_TEMP/animate-native-output" 60
+      - name: Independently verify native video, audio and changing pixels
+        run: |
+          video="$RUNNER_TEMP/animate-native-output/final.mp4"
+          ffprobe -v error -count_frames -show_streams -show_format -of json "$video" > "$RUNNER_TEMP/native-probe.json"
+          node --input-type=module <<'NODE'
+          import {readFile} from 'node:fs/promises';
+          import {join} from 'node:path';
+          import {createHash} from 'node:crypto';
+          const dir=join(process.env.RUNNER_TEMP,'animate-native-output');
+          const meta=JSON.parse(await readFile(join(process.env.RUNNER_TEMP,'native-probe.json'),'utf8'));
+          const receipt=JSON.parse(await readFile(join(dir,'receipt.json'),'utf8'));
+          const video=meta.streams.find(x=>x.codec_type==='video'),audio=meta.streams.find(x=>x.codec_type==='audio');
+          const hash=createHash('sha256').update(await readFile(join(dir,'final.mp4'))).digest('hex');
+          if(video?.codec_name!=='h264'||video.width!==1080||video.height!==1920||Number(video.nb_read_frames)!==1440||video.avg_frame_rate!=='24/1'||Math.abs(Number(meta.format.duration)-60)>.5)throw Error('Unexpected video metadata');
+          if(audio?.codec_name!=='aac'||!Number.isFinite(Number(audio.duration))||Math.abs(Number(audio.duration)-60)>.5)throw Error('Missing or truncated synthesized audio');
+          if(receipt.status!=='media-qa-passed'||receipt.qa?.blackRegions!==0||receipt.sha256!==hash)throw Error('Native artifact failed independent verification');
+          console.log('NATIVE_MEDIA '+JSON.stringify({engine:receipt.engine,duration:Number(meta.format.duration),width:video.width,height:video.height,frames:Number(video.nb_read_frames),fps:video.avg_frame_rate,audio:audio.codec_name,audioSeconds:Number(audio.duration),sha256:hash,blackRegions:receipt.qa.blackRegions,bytes:Number(meta.format.size),artisticReview:'pending'}));
+          NODE
+          first=$(ffmpeg -v error -ss 3 -i "$video" -frames:v 1 -f md5 -)
+          second=$(ffmpeg -v error -ss 45 -i "$video" -frames:v 1 -f md5 -)
+          test -n "$first" && test -n "$second" && test "$first" != "$second"
+          echo "NATIVE_FRAME_HASHES $first $second"
+          ffmpeg -v error -y -i "$video" -vf "fps=1/10,scale=180:320,tile=3x2" -frames:v 1 -q:v 5 "$RUNNER_TEMP/native-contact.jpg"
+          # Small visual evidence in existing job logs; no artifact upload or persistent storage.
+          base64 -w 1000 "$RUNNER_TEMP/native-contact.jpg" | sed 's/^/NATIVE_CONTACT_CHUNK:/'
