@@ -18,3 +18,14 @@ test('a valid edited 20 second project remains frame exact',()=>{
  assert.equal(p.durationInFrames,600);
  assert.deepEqual(p.project.shots.map(s=>s.start),[0,5,12]);
 });
+
+test('direct composition refuses to substitute unsupported specialist engines or explicit visual assets',()=>{
+ const project=sample();
+ for(const tags of [['animate-style'],['precise-math'],['knowledge-explainer'],['character-story'],['cinematic-product']]){
+  const shots=project.shots.map((shot,i)=>i===1?{...shot,tags}:shot);
+  assert.throws(()=>prepareRenderProject({...project,shots}),/cannot honor shot 2/);
+ }
+ assert.throws(()=>prepareRenderProject({...project,shots:[{title:'Diagram',duration:15,diagram:{kind:'flow',labels:['A','B','C']}}]}),/structured diagram/);
+ assert.throws(()=>prepareRenderProject({...project,shots:[{title:'Character',duration:15,characterIds:['hero']}]}),/character assets/);
+ assert.equal(prepareRenderProject({...project,mode:'knowledge'}).durationSeconds,15,'automatic recommendations alone do not prevent explicitly basic compositions');
+});
