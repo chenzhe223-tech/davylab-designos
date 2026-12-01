@@ -14,7 +14,7 @@ concurrency:
   group: vibe-p0-build-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  verify:
+  build-and-root-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -26,6 +26,16 @@ jobs:
           node-version: '22'
       - name: Complete repository build and Node tests
         run: npm run check
+  renderer-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Verify installed media utilities
         run: |
           ffmpeg -version
@@ -36,6 +46,16 @@ jobs:
           npm install --no-audit --no-fund
           npm test
           npm run typecheck
+  browser-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Install Chromium browser for actual interaction checks
         run: |
           npm install --no-save --no-audit --no-fund @playwright/test
