@@ -38,12 +38,15 @@ for(const viewport of widths){
   const data=JSON.parse(await readFile(await download.path(),'utf8'));
   expect(data.shots.map(s=>s.duration)).toEqual([5,7,5]);
   expect(await page.locator('#scene').evaluate(c=>[c.width,c.height])).toEqual([960,540]);
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(2);
+  const layout=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth-window.innerWidth,controls:[...document.querySelectorAll('#shots .shot-details input')].filter(el=>el.getBoundingClientRect().right>el.closest('.shot-details').getBoundingClientRect().right+1).map(el=>el.getAttribute('aria-label'))}));
+  expect(layout.controls,'Every editable control must fit its shot grid').toEqual([]);
+  expect(layout.overflow).toBeLessThanOrEqual(2);
   expect(errors).toEqual([]);
  });
 }
 test('Vibe P0 knowledge project import, diagram editing and actual exported HTML animation',async({page,context})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.setViewportSize({width:390,height:844});
  await page.goto('/vibe-studio/');
  const input={mode:'knowledge',prompt:'DNS 如何工作',format:'portrait',shots:[
  {title:'解析',duration:5,diagram:{kind:'flow',labels:['浏览器','解析器','IP地址']}},
@@ -59,6 +62,7 @@ test('Vibe P0 knowledge project import, diagram editing and actual exported HTML
  await page.getByRole('button',{name:'导出图解动画 HTML'}).click();
  const exported=await pending;const html=await readFile(await exported.path(),'utf8');
  expect(html).toContain('DNS解析');expect(html).toContain('window.renderFrame');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(2);
  const animation=await context.newPage();
  try{
   animation.on('pageerror',e=>errors.push(e.message));
